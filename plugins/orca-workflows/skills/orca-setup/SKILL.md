@@ -3,9 +3,10 @@ name: orca-setup
 description: >-
   Check how you use Orca and tighten your setup, one approved change at a time. Audits read-only first, then offers
   bundled skills, worktree role and cleanup rules for your global agent instructions, a hook that stops
-  `git worktree remove` on Orca worktrees, a session-start hook that says when a cleanup pass is due, per-project
-  orca.yaml (shared directories, a setup script and an archive script fitted to the project) and Agent sleep. Runs
-  only when you invoke it (/orca-setup in Claude Code, $orca-setup in Codex).
+  `git worktree remove` on Orca worktrees, a session-start hook that says when a cleanup pass is due, adding your
+  projects to Orca, per-project orca.yaml (shared directories, a setup script and an archive script fitted to the
+  project, for one repository or all of them) and Agent sleep. Runs only when you invoke it (/orca-setup in Claude
+  Code, $orca-setup in Codex).
   Requires Orca (https://github.com/stablyai/orca) and its `orca` CLI.
 disable-model-invocation: true
 ---
@@ -13,7 +14,7 @@ disable-model-invocation: true
 # orca-setup
 
 An Orca setup guide from the YouTube channel `꼰데 Gondev`. It is not official Orca material.
-Verified on: Orca CLI 1.4.253 (Y2 and Y3 on 1.4.284), macOS, Claude Code / Codex.
+Verified on: Orca CLI 1.4.253 (P1, Y2 and Y3 on 1.4.284), macOS, Claude Code / Codex.
 
 ## 0. Rules
 
@@ -198,15 +199,40 @@ the content disagree, do not install.
 - The hook's line reaches the model as session-start context. This is confirmed in a real session for Claude Code and
   only from the documentation for Codex; `hooks/README.md` says how to check it in each.
 
-## 5. Per-project `orca.yaml` (Y1–Y3)
+## 5. Projects and per-project `orca.yaml` (P1, Y1–Y3)
 
-These three are set per repository, not globally, and what fits depends on the project. First ask which repository to
-look at, and do one repository at a time.
+### P1. Add projects to Orca
+
+Orca manages worktrees only for the projects registered in it, and Y1–Y3 reach only those.
+
+- Registered projects are `.result.repos[]` of `orca repo list --json` (`path`, `kind`).
+- Ask which folder holds the user's repositories. Do not guess it and do not search the home directory. In that
+  folder, list the git repositories one or two levels down: directories that contain a `.git` directory. A `.git`
+  file marks a linked worktree, so leave those out, along with every path that is already registered.
+- Ask: "These N repositories are on this machine but not in Orca: <list>. Which should I add?" Add only the ones the
+  user picks.
+- Apply: `orca repo add --path <absolute path>` for each. Verify: list again.
+- Adding a project changes nothing inside the repository. Never remove or hide a project here.
+
+### Which repositories Y1–Y3 cover
+
+Y1–Y3 are set per repository, not globally, and what fits depends on the project.
+
+- Ask which repositories to look at: one, a few, or every project registered in Orca. If the user already said so
+  when invoking the skill (for example `/orca-setup all my projects`), do not ask again.
+- For every project, take `.result.repos[]` of `orca repo list --json`, keep those with `kind` `git` whose `path`
+  exists on this machine, and say which ones you left out.
+- With more than one repository, read all of them first and change nothing. Report one line per repository: what
+  Y1, Y2 and Y3 would propose, or that it needs nothing. Then go through the repositories that have a proposal one
+  at a time, showing the diff and getting approval for each. An answer for one repository never carries over to the
+  next.
+
+For each repository:
 
 - Do not scan the whole repository. Read the file names at its root, `.gitignore`, `orca.yaml` if there is one, and
   the install steps in its README or contributing guide. If the project lives in a subdirectory (a monorepo), ask
   which one instead of guessing.
-- Read `.result.repo.hookSettings` from `orca repo show --repo path:<repo> --json`. `scripts.setup` and
+- Read the repository's `hookSettings` from its row in `orca repo list --json`. `scripts.setup` and
   `scripts.archive` there are scripts saved on this machine in Settings → the project → Worktree hooks. If either is
   set, show it and tell the user that the project's **Command source & orca.yaml** setting decides which scripts run:
   **Local only** ignores `orca.yaml`, and **Run both** runs the local script and the `orca.yaml` one back to back.
@@ -343,6 +369,7 @@ The text refers to these only by ID. When the video is published, edit only this
 | R3 | Rules for cleaning up finished worktrees | TBD |
 | H1 | A hook instead of an instruction | TBD |
 | H2 | A session-start reminder for cleanup | TBD |
+| P1 | Adding your projects to Orca | TBD |
 | Y1 | orca.yaml shared directories | TBD |
 | Y2 | A setup script that fits the project | TBD |
 | Y3 | An archive script for what a worktree leaves behind | TBD |
