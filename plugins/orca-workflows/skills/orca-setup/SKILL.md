@@ -4,8 +4,8 @@ description: >-
   Check how you use Orca and tighten your setup, one approved change at a time. Audits read-only first, then offers
   bundled skills, worktree role and cleanup rules for your global agent instructions, a hook that stops
   `git worktree remove` on Orca worktrees, a session-start hook that says when a cleanup pass is due, adding your
-  projects to Orca, per-project orca.yaml (shared directories, a setup script and an archive script fitted to the
-  project, for one repository or all of them) and Agent sleep. Runs only when you invoke it (/orca-setup in Claude
+  projects to Orca, per-project orca.yaml (a setup script and an archive script fitted to the project, and shared
+  directories, for one repository or all of them) and Agent sleep. Runs only when you invoke it (/orca-setup in Claude
   Code, $orca-setup in Codex).
   Requires Orca (https://github.com/stablyai/orca) and its `orca` CLI.
 disable-model-invocation: true
@@ -14,7 +14,7 @@ disable-model-invocation: true
 # orca-setup
 
 An Orca setup guide from the YouTube channel `꼰데 Gondev`. It is not official Orca material.
-Verified on: Orca CLI 1.4.253 (P1, Y2 and Y3 on 1.4.284), macOS, Claude Code / Codex.
+Verified on: Orca CLI 1.4.253 (P1, Y1 and Y2 on 1.4.284), macOS, Claude Code / Codex.
 
 ## 0. Rules
 
@@ -240,22 +240,7 @@ For each repository:
 - Only edit `orca.yaml`. Ask separately about commit, push and PR. `orca.yaml` is committed, so the change reaches
   everyone who uses the repository.
 
-### Y1. Shared directories
-
-- Include credential directories as candidates only if the user names them.
-- Ask: "Should the gitignored directories each worktree rebuilds (<candidates>) be linked to the primary's copy and
-  shared? A change in one place applies everywhere."
-
-```yaml
-worktree:
-  sharedDirectories:
-    - <path>
-```
-
-- Conditions: the directory is gitignored and exists in the primary when the worktree is created. Verify:
-  `git check-ignore -v <path>/`.
-
-### Y2. Setup script
+### Y1. Setup script
 
 `scripts.setup` runs in each new worktree right after Orca creates it, with the new worktree as the working
 directory. A new worktree holds only what git tracks, so the setup script puts back what is gitignored: installed
@@ -280,7 +265,7 @@ dependencies, env files, generated code.
 | A gitignored file the build needs that exists in the primary (`.env`, `.env.local`, Android `local.properties`) | `cp "$ORCA_ROOT_PATH/<file>" "<file>"` |
 
 - For env files, list the names only. Never print their contents, and copy only the ones the user approves.
-- Do not install into a directory Y1 shares: the install would write into the primary's copy. For each directory
+- Do not install into a directory Y3 shares: the install would write into the primary's copy. For each directory
   choose one, share it or install it.
 - The script must not ask for input and must be safe to run twice. Keep it to a few lines; put anything longer in a
   script file in the repository and call that.
@@ -304,7 +289,7 @@ scripts:
   `orca worktree create --name <name> --base-branch <branch> --setup run`, check that the setup terminal finished
   without errors, then remove the worktree with `orca worktree rm`.
 
-### Y3. Archive script
+### Y2. Archive script
 
 `scripts.archive` runs before Orca removes a worktree, with that worktree as the working directory. Removing a
 worktree deletes its folder, so an archive script is needed only for what the worktree leaves outside its folder.
@@ -316,7 +301,7 @@ Most repositories need none.
 | --- | --- | --- |
 | An Xcode project (`*.xcodeproj`, `*.xcworkspace`) | One build folder per worktree under `~/Library/Developer/Xcode/DerivedData` | The script below |
 | `compose.yaml` or `docker-compose.yml` that is brought up per worktree | Running containers and networks | `docker compose down` |
-| A setup script (Y2) that creates something outside the worktree, such as a database or a local site | That thing | The reverse of the setup line |
+| A setup script (Y1) that creates something outside the worktree, such as a database or a local site | That thing | The reverse of the setup line |
 
 - Remove only what belongs to this worktree, found through `$ORCA_WORKTREE_PATH` or `$ORCA_WORKSPACE_NAME`. Never
   remove anything machine-wide or shared: simulators, package caches, another worktree's build folder. Do not add
@@ -351,6 +336,35 @@ scripts:
 - Verify: run the script by hand with `ORCA_WORKTREE_PATH` set to a path that does not exist. It must exit 0 and
   remove nothing.
 
+### Y3. Shared directories
+
+`worktree.sharedDirectories` links a gitignored directory in each new worktree to the primary's copy, so every
+worktree uses the same one. A write from any worktree changes it for all of them, the primary included. Most
+repositories need none: what a worktree needs to run is the setup script's job (Y1).
+
+- Default to not sharing. Never propose a directory whose contents depend on the branch or that a worktree writes
+  to: installed dependencies (`node_modules`, `.venv`, `Pods`, `vendor`), build output (`.next`, `dist`, `build`,
+  `target`) or caches a build writes. Branches with different lockfiles would run against the wrong versions,
+  agents building at once would overwrite each other, and an install in one worktree would change the primary.
+  Some of these also break when linked: a `.venv` holds absolute paths, and Node resolves a linked `node_modules`
+  to the primary's path.
+- Propose only large directories that are the same on every branch and that worktrees only read: downloaded
+  datasets, model weights, test fixtures fetched from outside the repository. Include credential directories only
+  if the user names them.
+- A directory the setup script (Y1) installs into is never shared. For each directory choose one.
+- If nothing qualifies, say no shared directory is needed and skip.
+- Ask: "Every worktree reads <candidates> and it is the same on every branch. Should new worktrees link to the
+  primary's copy instead of having their own? A change from any worktree applies to all of them."
+
+```yaml
+worktree:
+  sharedDirectories:
+    - <path>
+```
+
+- Conditions: the directory is gitignored and exists in the primary when the worktree is created. Verify:
+  `git check-ignore -v <path>/`.
+
 ## 6. G1. Agent sleep (GUI, experimental)
 
 The agent cannot change this. Only point the user to it: Settings → Experimental → Agent sleep, "Sleep after" from
@@ -370,7 +384,7 @@ The text refers to these only by ID. When the video is published, edit only this
 | H1 | A hook instead of an instruction | TBD |
 | H2 | A session-start reminder for cleanup | TBD |
 | P1 | Adding your projects to Orca | TBD |
-| Y1 | orca.yaml shared directories | TBD |
-| Y2 | A setup script that fits the project | TBD |
-| Y3 | An archive script for what a worktree leaves behind | TBD |
+| Y1 | A setup script that fits the project | TBD |
+| Y2 | An archive script for what a worktree leaves behind | TBD |
+| Y3 | orca.yaml shared directories | TBD |
 | G1 | Agent sleep | TBD |
