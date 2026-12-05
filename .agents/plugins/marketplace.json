@@ -7,7 +7,8 @@
     {
       "name": "orca-workflows",
       "source": {
-        "source": "local",
+        "source": "git-subdir",
+        "url": "https://github.com/gon2gon2/orca-skills.git",
         "path": "./plugins/orca-workflows"
       },
       "policy": {
