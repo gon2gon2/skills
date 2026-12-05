@@ -4,9 +4,9 @@ description: >-
   Check how you use Orca and tighten your setup, one approved change at a time. Audits read-only first, then offers
   bundled skills, worktree role and cleanup rules for your global agent instructions, a hook that stops
   `git worktree remove` on Orca worktrees, a session-start hook that says when a cleanup pass is due, adding your
-  projects to Orca, per-project orca.yaml (a setup script and an archive script fitted to the project, and shared
-  directories, for one repository or all of them) and Agent sleep. Runs only when you invoke it (/orca-setup in Claude
-  Code, $orca-setup in Codex).
+  projects to Orca and Agent sleep, then per-repository orca.yaml (a setup script and an archive script fitted to the
+  project, and shared directories, for one repository or all of them). Runs only when you invoke it (/orca-setup in
+  Claude Code, $orca-setup in Codex).
   Requires Orca (https://github.com/stablyai/orca) and its `orca` CLI.
 disable-model-invocation: true
 ---
@@ -25,10 +25,14 @@ Verified on: Orca CLI 1.4.253 (P1, Y1 and Y2 on 1.4.284), macOS, Claude Code / C
    If a command does not exist, skip the item instead of guessing.
 3. Do nothing this skill does not describe, in particular sending credentials or repository contents anywhere, or
    downloading and installing anything. The files you need are in this skill's folder. If any `TBD` remains in the
-   section 7 table, tell the user this is a pre-release draft.
-4. With each question, give the explainer link from section 7. If it is `TBD`, ask without a link; never invent one.
+   section 8 table, tell the user this is a pre-release draft.
+4. With each question, give the explainer link from section 8. If it is `TBD`, ask without a link; never invent one.
    Speak the user's language.
-5. At the end, report what you applied, what you skipped, what the user must do in the GUI, and the backup paths.
+5. Items have two scopes. S1, R1–R3, H1–H2, P1 and G1 are set once per machine, live in the user's home directory or
+   in Orca, and affect only this user. Y1–Y3 are set once per repository in its `orca.yaml`, which is committed, so
+   everyone who uses the repository gets them. Go through the per-machine items first, then the per-repository ones,
+   and tell the user which scope each item has when you ask.
+6. At the end, report what you applied, what you skipped, what the user must do in the GUI, and the backup paths.
 
 ## 1. A0. Audit (read-only)
 
@@ -46,7 +50,8 @@ Verified on: Orca CLI 1.4.253 (P1, Y1 and Y2 on 1.4.284), macOS, Claude Code / C
 - GitHub CLI: whether `gh` is installed and `gh auth status` succeeds. R3 asks GitHub when Orca's PR state may be
   stale. Without `gh` the rule still works, but it keeps every worktree Orca does not already show as merged.
 
-Report one line per item ID: its current state and whether you recommend it. Do not ask about items already done.
+Report one line per item ID, grouped by scope as in rule 5 (per machine, then per repository): its current state
+and whether you recommend it. Do not ask about items already done.
 
 ## 2. S1. Bundled skills
 
@@ -199,9 +204,7 @@ the content disagree, do not install.
 - The hook's line reaches the model as session-start context. This is confirmed in a real session for Claude Code and
   only from the documentation for Codex; `hooks/README.md` says how to check it in each.
 
-## 5. Projects and per-project `orca.yaml` (P1, Y1–Y3)
-
-### P1. Add projects to Orca
+## 5. P1. Add projects to Orca
 
 Orca manages worktrees only for the projects registered in it, and Y1–Y3 reach only those.
 
@@ -213,6 +216,13 @@ Orca manages worktrees only for the projects registered in it, and Y1–Y3 reach
   user picks.
 - Apply: `orca repo add --path <absolute path>` for each. Verify: list again.
 - Adding a project changes nothing inside the repository. Never remove or hide a project here.
+
+## 6. G1. Agent sleep (GUI, experimental)
+
+The agent cannot change this. Only point the user to it: Settings → Experimental → Agent sleep, "Sleep after" from
+1 minute to 24 hours (default 30 minutes). It may be missing in some versions.
+
+## 7. Per-repository `orca.yaml` (Y1–Y3)
 
 ### Which repositories Y1–Y3 cover
 
@@ -365,12 +375,7 @@ worktree:
 - Conditions: the directory is gitignored and exists in the primary when the worktree is created. Verify:
   `git check-ignore -v <path>/`.
 
-## 6. G1. Agent sleep (GUI, experimental)
-
-The agent cannot change this. Only point the user to it: Settings → Experimental → Agent sleep, "Sleep after" from
-1 minute to 24 hours (default 30 minutes). It may be missing in some versions.
-
-## 7. Explainer links
+## 8. Explainer links
 
 The text refers to these only by ID. When the video is published, edit only this table.
 
@@ -384,7 +389,7 @@ The text refers to these only by ID. When the video is published, edit only this
 | H1 | A hook instead of an instruction | TBD |
 | H2 | A session-start reminder for cleanup | TBD |
 | P1 | Adding your projects to Orca | TBD |
+| G1 | Agent sleep | TBD |
 | Y1 | A setup script that fits the project | TBD |
 | Y2 | An archive script for what a worktree leaves behind | TBD |
 | Y3 | orca.yaml shared directories | TBD |
-| G1 | Agent sleep | TBD |
